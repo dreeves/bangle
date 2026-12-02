@@ -1,3 +1,0 @@
-
-x = hello world;
-prn["you said: ", x];
