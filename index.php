@@ -11,7 +11,7 @@
 <div id="box">
   <div id="board">
     <div id="response">
-      <?php include 'board.php'; ?>
+      <?php require 'board.php'; echo toHtml(fetch($b)); ?>
     </div>
     <input type="button" id="btnSubmit" value="Shake Board" style="padding:0px;" />
   </div>

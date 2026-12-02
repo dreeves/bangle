@@ -1,6 +1,20 @@
 <?php
 error_reporting(-1);
 
+$b = 'board';   # file that stores the boggle board.
+
+# (over)write file with contents, locking the file while doing so.
+# just barf and die if there's an error.
+function update($file, $contents)
+{
+  $f = fopen($file, 'w');
+  if(!$f) { echo "ERROR1"; exit; } # couldn't open file for writing.
+  if(!flock($f, LOCK_EX)) { echo "ERROR2"; exit; } # couldn't get lock.
+  fwrite($f, $contents);
+  fclose($f);  # this also releases the lock.
+  return $contents;
+}
+
 # fetch the contents of the given file.
 # if the file doesn't exist, create it by calling genbog 
 function fetch($file)
@@ -15,6 +29,7 @@ function fetch($file)
   return $x;
 }
 
+# This version from 2009/2010 isn't currently used.
 function fetch2($file)
 {
   if(file_exists($file)) {
@@ -34,7 +49,6 @@ function fetch2($file)
   return $x;
 }
 
-# TODO: use board.php to do this
 # bog string into html string
 function toHtml($board)
 {
@@ -44,16 +58,13 @@ function toHtml($board)
   }
   $ret = "<table align='center'>";
   foreach ($b as $i) {
-    $ret .= "<tr>";      foreach ($i as $j) {
-      $ret .= "<td><img class='bog' src=img/".rand(0,3)."/".chop($j).".png></td>
-";
+    $ret .= "<tr>";
+    foreach ($i as $j) {
+      $ret .= "<td><img class='bog' src=img/".rand(0,3)."/".chop($j).".png></td>";
     }
-    $ret .= "</tr>"; 
+    $ret .= "</tr>";
   }
   $ret .= "</table>";
   return $ret;
 }
-
-
-echo toHtml(fetch('board'));
 ?>
