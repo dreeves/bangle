@@ -878,13 +878,16 @@ drwxrwsrwx  2 robfelty      4096 2010-01-06 23:23 tmp
   };
   const days = []; // [date, header text], one per day header, in page order
   for (const header of document.querySelectorAll("main > h2.day")) header.remove();
+  const titles = new Map(
+    [...document.querySelectorAll(".minimap a")].map((a) => [a.getAttribute("href"), a.querySelector("title")]),
+  );
   for (const article of document.querySelectorAll("main > article.exchange")) {
     const time = article.querySelector("header time");
     const at = local(time.dateTime);
     const date = `${at.year}-${at.month}-${at.day}`;
     time.textContent = `${at.hour}:${at.minute}`;
     time.parentElement.title = `${date} ${at.weekday} ${at.hour}:${at.minute}:${at.second} ${at.timeZoneName}`;
-    const title = document.querySelector(`.minimap a[href="#${article.id}"] title`);
+    const title = titles.get(`#${article.id}`);
     title.textContent = [time.textContent, ...title.textContent.split(" ").slice(1)].join(" ");
     if (date !== days.at(-1)?.[0]) {
       days.push([date, `${date} ${at.weekday}`]);
