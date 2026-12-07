@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Bangle's icon: a letter cube showing a B. The cube is turned slightly,
+       so that slivers of two more of its faces show, below the B and to its
+       right. The colors are the board's tiles'. The B is drawn, not typed,
+       so it looks the same whatever fonts the viewer has. favicon.png is
+       this picture for browsers that want a PNG: after changing this file,
+       remake it with `npm run favicon`. -->
+  <defs>
+    <!-- The outline of the whole cube. -->
+    <path id="cube" d="M21 61H53A8 8 0 0 0 61 53V21A8 8 0 0 0 58.66 15.34L48.66 5.34A8 8 0 0 0 43 3H11A8 8 0 0 0 3 11V43A8 8 0 0 0 5.34 48.66L15.34 58.66A8 8 0 0 0 21 61Z"/>
+  </defs>
+  <!-- The cube in the right face's shade, then the lower face over it. The
+       B's face, drawn last, covers the lower face's upper part. -->
+  <use href="#cube" fill="#c9a66b"/>
+  <path fill="#eedfae" d="M5.34 48.66L15.34 58.66A8 8 0 0 0 21 61H53A8 8 0 0 0 58.66 58.66L43 43H11Z"/>
+  <g fill="none" stroke="#754c24" stroke-width="3">
+    <!-- The edge between the lower and right faces, the cube's outline, and
+         the B's face. -->
+    <path d="M58.66 58.66L49 49"/>
+    <use href="#cube"/>
+    <rect x="3" y="3" width="48" height="48" rx="8" fill="#fffde8"/>
+  </g>
+  <path fill="none" stroke="#000" stroke-width="6" stroke-linecap="square" d="M18 13V41M18 13H26.5a6.5 6.5 0 0 1 0 13H18M18 26H28a7.5 7.5 0 0 1 0 15H18"/>
+</svg>

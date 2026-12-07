@@ -143,6 +143,7 @@ test("the page has a shake button and a text area, and everything it loads is se
     css: { type: "text/css", names: /\burl\(([^)]+)\)/g },
     js: { type: "text/javascript", names: /\bfrom\s+"([^"]+)"/g },
     png: { type: "image/png", names: /(?!)/g },  // an image names nothing
+    svg: { type: "image/svg+xml", names: /(?!)/g },
   };
   const loaded = new Set();
   // Loads url and everything it names, and returns its text.
@@ -162,9 +163,49 @@ test("the page has a shake button and a text area, and everything it loads is se
   assert.equal(page.match(/<textarea\b/g)?.length, 1);
   assert.equal(page.match(/<(button\b|input\s[^>]*type="button")/g)?.length, 1);
   const extensions = [...loaded].map((url) => url.split(".").at(-1));
-  for (const extension of ["css", "js", "png"]) {
+  for (const extension of ["css", "js", "svg"]) {
     assert.ok(extensions.includes(extension), `the page loads no .${extension}`);
   }
+});
+
+test("the page's icons are a self-contained SVG and a PNG for browsers that want one", TIMEOUT, async (t) => {
+  // Replicata: load the page, then each icon its <link rel="icon"> tags name.
+  // Expectata: two icons, each served as the type its link claims. One is an
+  // SVG image that refers to no other file and draws no text, because a
+  // browser drawing a tab's icon fetches nothing more, and text would come
+  // out in whatever fonts the viewer has installed. The other is a PNG,
+  // square, of the size its link claims.
+  // Resultata (36c6524): no icon, so every page load logged a 404 for
+  // /favicon.ico.
+  const base = await serve(t);
+  const page = await (await fetch(`${base}/`)).text();
+  const links = page.match(/<link\s[^>]*\brel="icon"[^>]*>/g) ?? [];
+  assert.equal(links.length, 2, `icon links: ${links}`);
+  const icons = {};  // content type -> the link that names the icon and the icon's bytes
+  for (const link of links) {
+    const href = link.match(/\bhref="([^"]+)"/);
+    const type = link.match(/\btype="([^"]+)"/);
+    assert.ok(href && type, `an icon link needs an href and a type: ${link}`);
+    const response = await fetch(new URL(href[1], `${base}/`));
+    assert.equal(response.status, 200, href[1]);
+    assert.equal(response.headers.get("content-type"), type[1], href[1]);
+    icons[type[1]] = { link, bytes: Buffer.from(await response.arrayBuffer()) };
+  }
+  assert.deepEqual(Object.keys(icons).sort(), ["image/png", "image/svg+xml"]);
+
+  const svg = icons["image/svg+xml"].bytes.toString();
+  assert.match(svg, /^<svg\s[^>]*\bxmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
+  assert.doesNotMatch(svg, /<(text|image|style|script)\b/);
+  const references = [...svg.matchAll(/\bhref="([^"]*)"/g), ...svg.matchAll(/\burl\(["']?([^)"']*)/g)];
+  for (const [, reference] of references) {
+    assert.ok(reference.startsWith("#"), `refers outside itself: ${reference}`);
+  }
+
+  const png = icons["image/png"];
+  assert.deepEqual([...png.bytes.subarray(0, 8)], [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const [width, height] = [png.bytes.readUInt32BE(16), png.bytes.readUInt32BE(20)];  // from the PNG's header
+  assert.equal(width, height);
+  assert.match(png.link, new RegExp(`\\bsizes="${width}x${height}"`));
 });
 
 test("only the page's own requests are answered, and nothing else shakes the board", TIMEOUT, async (t) => {
