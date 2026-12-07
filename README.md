@@ -25,4 +25,6 @@ selects Node 24.
 
 ## Changelog
 
+2026-12-07: Much prettier.
 2026-12-07: Ported from PHP to Node. All the basic functionality from the original implemented. Old code moved to tmp.
+2009-2010: Initial version in PHP.
