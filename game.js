@@ -8,6 +8,9 @@
 //          turns) the tile can be rotated to (0-3 for 0, 90, 180, 270 degrees).
 //   board  The square grid of tiles.
 //   shake  To generate a new board by rolling all the cubes.
+//   round  the time the players have with a board, which starts when it is
+//          shaken.
+//
 
 import assert from "node:assert/strict";
 
@@ -20,6 +23,8 @@ export const CUBES = [
   "NODESW", "HEFIYE", "ONUDTK", "TEVIGN",
   "ANEDVZ", "PINESH", "ABILYT", "GKYLEU",
 ];
+
+export const ROUND = 3 * 60 * 1000;  // the ms a round lasts: three minutes
 
 const SIDE = 4;  // a board is SIDE rows of SIDE tiles
 assert.equal(CUBES.length, SIDE * SIDE);
