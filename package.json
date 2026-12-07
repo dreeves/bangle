@@ -5,6 +5,7 @@
   "engines": { "node": ">=24" },
   "scripts": {
     "start": "node main.js",
-    "quals": "node --test \"quals/*.quals.js\""
+    "quals": "node --test \"quals/*.quals.js\"",
+    "favicon": "rsvg-convert -w 64 -h 64 public/favicon.svg -o public/favicon.png"
   }
 }
