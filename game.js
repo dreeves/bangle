@@ -12,7 +12,7 @@ import assert from "node:assert/strict";
 
 // These are the cubes the PHP version's genbog.py had, which came from the
 // Boggle section of AIMA Python's search.py. The Q stands for "Qu", which is
-// what its image shows.
+// what its tile reads as on the page.
 export const CUBES = [
   "FORIXB", "MOQABJ", "GURILW", "SETUPL",
   "CMPDAE", "ACITAO", "SLCRAE", "ROMASH",

@@ -7,7 +7,6 @@ import assert from "node:assert/strict";
 import { once } from "node:events";
 import http from "node:http";
 import { test } from "node:test";
-import { CUBES } from "../game.js";
 import { bangle } from "../server.js";
 import { seeded } from "./random.js";
 
@@ -165,21 +164,6 @@ test("the page has a shake button and a text area, and everything it loads is se
   const extensions = [...loaded].map((url) => url.split(".").at(-1));
   for (const extension of ["css", "js", "png"]) {
     assert.ok(extensions.includes(extension), `the page loads no .${extension}`);
-  }
-});
-
-test("every tile a shake can show has an image", TIMEOUT, async (t) => {
-  // Replicata: request the image for each letter on any cube at each of the
-  // four quarter turns.
-  // Expectata: every one is served as a PNG.
-  const base = await serve(t);
-  for (const letter of new Set(CUBES.join(""))) {
-    for (const turns of [0, 1, 2, 3]) {
-      const response = await fetch(`${base}/img/${turns}/${letter}.png`);
-      assert.equal(response.status, 200, `${letter} at ${turns}`);
-      assert.equal(response.headers.get("content-type"), "image/png");
-      assert.deepEqual([...new Uint8Array(await response.arrayBuffer()).slice(0, 4)], [0x89, 0x50, 0x4e, 0x47]);
-    }
   }
 });
 

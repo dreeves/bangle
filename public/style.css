@@ -17,10 +17,15 @@ div#box {
 td {
 background: url(img/bogsq.png) center center;
 }
-.bog {
-  display:block;
+.tile {
   width:40px;
   height:40px;
+  font-size:30px;
+  line-height:40px;
+  transform:rotate(calc(var(--turns) * 0.25turn));
+}
+.tile small {
+  font-size:60%;
 }
 #shake {
   padding:0px;
