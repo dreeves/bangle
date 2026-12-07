@@ -1,4 +1,5 @@
-// The rules of the game, with no I/O: what the cubes are and what a shake does.
+// The rules of the game, with no I/O: what the cubes are, what a shake does,
+// and how long a round lasts.
 //
 // Vocabulary:
 //   cube   one of the 16 six-sided letter dice, written as its six faces.
@@ -7,6 +8,8 @@
 //          letter is rotated from upright.
 //   board  4 rows of 4 tiles.
 //   shake  to make a new board by rolling all the cubes.
+//   round  the time the players have with a board, which starts when it is
+//          shaken.
 
 import assert from "node:assert/strict";
 
@@ -19,6 +22,8 @@ export const CUBES = [
   "NODESW", "HEFIYE", "ONUDTK", "TEVIGN",
   "ANEDVZ", "PINESH", "ABILYT", "GKYLEU",
 ];
+
+export const ROUND = 3 * 60 * 1000;  // the ms a round lasts: three minutes
 
 const SIDE = 4;  // a board is SIDE rows of SIDE tiles
 assert.equal(CUBES.length, SIDE * SIDE);

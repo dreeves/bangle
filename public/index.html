@@ -45,6 +45,24 @@
     </div>
   </header>
   <main>
+    <section id="timer">
+      <!-- A dial: a rim; a mark for each of sixty seconds, with a longer one
+           at every fifth; a track, in which the time left lies as an arc that
+           client.js shortens; and a ring around the reading. -->
+      <svg id="dial" width="260" height="260" viewBox="0 0 260 260" aria-hidden="true">
+        <circle class="rim" cx="130" cy="130" r="127"/>
+        <circle class="seconds" cx="130" cy="130" r="116"/>
+        <circle class="fives" cx="130" cy="130" r="116"/>
+        <circle class="track" cx="130" cy="130" r="100"/>
+        <circle id="arc" cx="130" cy="130" r="100" pathLength="1"/>
+        <circle class="ring" cx="130" cy="130" r="88"/>
+      </svg>
+      <div id="reading">
+        <span id="time" role="timer"></span>
+        <!-- TODO: caption under the timer's digits, saying that they are the time left in the round; the design's mock has "Remaining" -->
+        <span id="caption">Reliquum</span>
+      </div>
+    </section>
     <section id="play">
       <!-- Four frames, one inside the next; the innermost holds the board. -->
       <div class="stepped"><div class="stepped"><div class="chamfered"><div class="chamfered" id="board"></div></div></div></div>

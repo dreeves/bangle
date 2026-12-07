@@ -14,6 +14,12 @@
   src:url(fonts/jost.woff2) format("woff2");
 }
 @font-face {
+  font-family:"Poiret One";
+  font-weight:400;
+  font-display:swap;
+  src:url(fonts/poiret-one.woff2) format("woff2");
+}
+@font-face {
   font-family:"Limelight";
   font-weight:400;
   font-display:swap;
@@ -27,6 +33,7 @@
   --brass:#A8853A;
   --teal:#123F3A;
   --stone:#8E8572;
+  --slate:#1E222B;
 }
 
 /* The page: faint gold rays fanning down from the middle of its top edge. */
@@ -101,6 +108,77 @@ main {
   align-items:center;
   gap:48px;
 }
+/* The timer: the dial with the reading laid over its middle. */
+#timer {
+  display:grid;
+  place-items:center;
+  flex:0 1 280px;
+  min-width:0;
+}
+#timer > * {
+  grid-area:1 / 1;
+}
+/* The dial is drawn lying on its side and stood up here, so that its marks
+   and its arc start from the top. */
+#dial {
+  max-width:100%;
+  height:auto;
+  fill:none;
+  transform:rotate(-90deg);
+}
+#dial .rim {
+  stroke:var(--gold);
+  stroke-width:1.5;
+}
+#dial .seconds {
+  stroke:var(--brass);
+  stroke-width:6;
+  stroke-dasharray:1.5 10.65;
+  stroke-dashoffset:0.75;
+}
+#dial .fives {
+  stroke:var(--gold);
+  stroke-width:12;
+  stroke-dasharray:3 57.74;
+  stroke-dashoffset:1.5;
+}
+#dial .track {
+  stroke:var(--slate);
+  stroke-width:8;
+}
+/* The arc is one dash as long as the whole track (its pathLength makes that
+   length 1). client.js slides it back along the track by the share of the
+   round that has drained away, which leaves the share still left showing. */
+#arc {
+  stroke:var(--gold);
+  stroke-width:8;
+  stroke-dasharray:1;
+}
+#dial .ring {
+  stroke:var(--brass);
+  stroke-width:0.75;
+}
+#reading {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:8px;
+}
+#time {
+  font-family:"Poiret One", "Josefin Sans", sans-serif;
+  font-size:56px;
+  font-variant-numeric:tabular-nums;
+  line-height:1;
+}
+#caption {
+  padding-left:0.32em;
+  font-size:12px;
+  font-weight:600;
+  line-height:1;
+  letter-spacing:0.32em;
+  text-transform:uppercase;
+  color:var(--gold);
+}
 #play {
   display:flex;
   flex-direction:column;
@@ -156,7 +234,11 @@ td:is(:first-child, :last-child) {
 }
 /* A tile's letter is 50px tall when the board is at its widest, 418px inside
    its padding, and shrinks with the board. A tile glints as it is drawn, the
-   middle of the board first. */
+   middle of the board first. When its round runs out it flashes twice: the
+   alarm. The alarm does not run by itself. client.js keeps --ms-left, the ms
+   left in the round, up to date on the board, and the alarm stands wherever
+   the time since the round ran out puts it: at its start while there is time
+   left, at its end once both flashes are over. */
 .tile {
   box-sizing:border-box;
   aspect-ratio:1;
@@ -172,7 +254,10 @@ td:is(:first-child, :last-child) {
   text-align:center;
   color:var(--gold);
   transform:rotate(calc(var(--turns) * 0.25turn));
-  animation:glint 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) calc((var(--down) + var(--across)) * 70ms) both;
+  animation:
+    glint 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) calc((var(--down) + var(--across)) * 70ms) both,
+    alarm var(--flash) ease-in-out calc(-1 * clamp(0s, var(--ms-left) * -1ms, 2 * var(--flash))) 2 both paused;
+  --flash:0.6s;
 }
 @keyframes glint {
   from {
@@ -180,9 +265,16 @@ td:is(:first-child, :last-child) {
     scale:0.82;
   }
 }
+@keyframes alarm {
+  50% {
+    background-color:var(--gold);
+    color:var(--night);
+  }
+}
+/* For someone who has asked for less motion: no glint. The alarm stays. */
 @media (prefers-reduced-motion:reduce) {
   .tile {
-    animation:none;
+    animation-name:none, alarm;
   }
 }
 .tile small {

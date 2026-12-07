@@ -12,9 +12,13 @@ import { seeded } from "./random.js";
 
 const TIMEOUT = { timeout: 10_000 };  // a qual waiting for an event that never comes fails rather than hangs
 
+const ROUND = 3 * 60 * 1000;  // the ms a round lasts: three minutes
+
 // Starts a server that stops when the qual `t` ends; returns its base URL.
-async function serve(t) {
-  const server = bangle(seeded(1)).listen(0, "127.0.0.1");
+// `clock` tells the server the time, in ms; unless a qual passes its own, time
+// stands still.
+async function serve(t, clock = () => 0) {
+  const server = bangle(seeded(1), clock).listen(0, "127.0.0.1");
   await once(server, "listening");
   t.after(() => { server.closeAllConnections(); server.close(); });
   return `http://127.0.0.1:${server.address().port}`;
@@ -51,9 +55,12 @@ async function shake(base) {
   assert.ok(response.ok, `POST /shake: ${response.status}`);
 }
 
-// Fails unless `game` is a game: a board of 4 rows of 4 tiles.
+// Fails unless `game` is a game: a board of 4 rows of 4 tiles, the ms left in
+// its round, and the ms a round lasts.
 function assertGame(game) {
-  assert.deepEqual(Object.keys(game), ["board"]);
+  assert.deepEqual(Object.keys(game), ["board", "msLeft", "msRound"]);
+  assert.equal(game.msRound, ROUND);
+  assert.ok(Number.isFinite(game.msLeft) && game.msLeft <= ROUND, `msLeft: ${game.msLeft}`);
   assert.equal(game.board.length, 4);
   for (const row of game.board) {
     assert.equal(row.length, 4);
@@ -163,6 +170,105 @@ test("no shake is missed, however fast they come", TIMEOUT, async (t) => {
   }
   const victor = await connect(t, base);
   assert.deepEqual(await victor.next(), games.at(-1));
+});
+
+test("the board the server starts with has three minutes on its clock", TIMEOUT, async (t) => {
+  // Replicata: start the server and connect a page, with no time passing.
+  // Expectata: the page is sent a game with a whole round left: the server's
+  // first board is a shake like any other.
+  const base = await serve(t, () => 5000);
+  const game = await (await connect(t, base)).next();
+  assertGame(game);
+  assert.equal(game.msLeft, ROUND);
+});
+
+test("a shake puts three minutes on the clock, for every connected page", TIMEOUT, async (t) => {
+  // Replicata: two pages are connected; 50 seconds pass; shake.
+  // Expectata: both are sent the same game, with a whole round left.
+  let now = 1000;
+  const base = await serve(t, () => now);
+  const ursula = await connect(t, base);
+  const victor = await connect(t, base);
+  await ursula.next();
+  await victor.next();
+  now += 50_000;
+  await shake(base);
+  const shaken = await ursula.next();
+  assertGame(shaken);
+  assert.equal(shaken.msLeft, ROUND);
+  assert.deepEqual(await victor.next(), shaken);
+});
+
+test("a page that connects during a round is told how much of it is left", TIMEOUT, async (t) => {
+  // Replicata: one page is connected; shake; 61.5 seconds pass; a second page
+  // connects.
+  // Expectata: the second page is sent the shaken board with 118.5 seconds
+  // left.
+  let now = 1000;
+  const base = await serve(t, () => now);
+  const ursula = await connect(t, base);
+  await ursula.next();
+  await shake(base);
+  const shaken = await ursula.next();
+  now += 61_500;
+  const late = await (await connect(t, base)).next();
+  assertGame(late);
+  assert.deepEqual(late.board, shaken.board);
+  assert.equal(late.msLeft, ROUND - 61_500);
+});
+
+test("a shake during a round starts the three minutes over", TIMEOUT, async (t) => {
+  // Replicata: one page is connected; shake; 100 seconds pass; shake again.
+  // Expectata: the page is sent a new board with a whole round left, not the
+  // 80 seconds the round before had left.
+  let now = 1000;
+  const base = await serve(t, () => now);
+  const ursula = await connect(t, base);
+  await ursula.next();
+  await shake(base);
+  const first = await ursula.next();
+  now += 100_000;
+  await shake(base);
+  const second = await ursula.next();
+  assertGame(second);
+  assert.notDeepEqual(second.board, first.board);
+  assert.equal(second.msLeft, ROUND);
+});
+
+test("when the time runs out the board stays, and the clock says how long ago that was", TIMEOUT, async (t) => {
+  // Replicata: one page is connected; shake; 200 seconds pass, which is 20
+  // more than a round; a second page connects.
+  // Expectata: the second page is sent the same board, not a cleared or a new
+  // one, with -20 seconds left: the round ended 20 seconds ago.
+  let now = 1000;
+  const base = await serve(t, () => now);
+  const ursula = await connect(t, base);
+  await ursula.next();
+  await shake(base);
+  const shaken = await ursula.next();
+  now += 200_000;
+  const late = await (await connect(t, base)).next();
+  assertGame(late);
+  assert.deepEqual(late.board, shaken.board);
+  assert.equal(late.msLeft, -20_000);
+});
+
+test("the server refuses a clock that does not tell the time", () => {
+  // Replicata: make a server whose clock gives something other than a number
+  // of ms, or make one with no clock.
+  // Expectata: it throws, instead of sending pages a time left that is not a
+  // number.
+  for (const clock of [() => NaN, () => Infinity, () => "noon", () => undefined, undefined]) {
+    assert.throws(() => bangle(seeded(1), clock), `clock: ${clock}`);
+  }
+});
+
+test("the page shows the time left in one place, marked as a timer", TIMEOUT, async (t) => {
+  // Replicata: load the page.
+  // Expectata: exactly one element with the timer role, which is what tells
+  // a screen reader that its text is a clock counting.
+  const page = await (await fetch(`${await serve(t)}/`)).text();
+  assert.equal(page.match(/\brole="timer"/g)?.length, 1);
 });
 
 test("the page has a shake button and a text area, and everything it loads is served", TIMEOUT, async (t) => {
