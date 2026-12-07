@@ -1,0 +1,38 @@
+div#box {
+  margin:0 auto;
+  background:#f5f5dc;
+  width:95%;
+  min-width:640px;
+  text-align:center;
+  font-family:Verdana,Arial,sans-serif;
+  border:1px solid black;
+}
+#board {
+  background:#f5f5dc;
+  padding:10px;
+}
+#board table {
+  margin:0 auto;
+}
+td {
+background: url(img/bogsq.png) center center;
+}
+.bog {
+  display:block;
+  width:40px;
+  height:40px;
+}
+#shake {
+  padding:0px;
+}
+label {
+  display:block;
+  margin-top:10px;
+}
+textarea {
+  display:block;
+  margin:0 auto 10px;
+  width:49%;
+  height:500px;
+  font:inherit;
+}

@@ -56,3 +56,17 @@ This project began in a claude.ai chat (Opus 5.5) and a naming chat before it (F
 - Dropped with Dreev's OK: LP.log (now in .gitignore), test (empty), longpoll's three *connx.txt counters and its jquery.js symlink to itself, and tmp/ (a duplicate longpolling.js, the unused jquery.comet.js plugin, CentMail's genfaq.php, and bog.tgz). Dreev ran `git init` and added the origin remote; no commits yet.
 - Executable bits cleared on every file but the four with #! lines (genbog.py, backend.m, mash.pl, img/rotate.sh); dates untouched.
 - Commit 43a23da (pushed) holds those 130 files, including the ones nothing in the live page uses (backend.php, backend.m, magic, mash.pl, test.php, test.html, zalign.html, longpoll/), so history has them. They were then deleted from the working tree for Dreev's second commit.
+
+## Rewrite in Node (2026-12-06, Claude Code, Fable 5.2)
+
+- Everything above describes the PHP app. It now sits in tmp/php/ (git-ignored; Bee chose moving it there over deleting it) and in history through b51e5eb. A Node app with no dependencies and no build step replaced it, porting five features: one page with a board, the same board for everyone, a Shake Board button, a private text area for words, and shakes reaching every connected page.
+- Bee's decisions: Node with plain JS and no dependencies; a shake fixes each tile's quarter turn for all players (the PHP rolled them anew on every page load).
+- Run: `PORT=8000 npm start`. Quals: `npm run quals`. .tool-versions pins Node 24.8.0 for asdf, because the machine's default is Node 14.
+- game.js has the rules; its header defines cube, tile, turns, board, and shake. server.js exports bangle(random), an http.Server that holds the game in memory, so a restart means a new board. main.js listens on PORT. public/ is the page; public/board.js builds the board's markup and touches no DOM, so quals can import it.
+- GET /events is a Server-Sent Events stream of the whole game, {board}, sent on connecting and after every change. POST /shake shakes. The page that shakes gets the new board down its stream like every other page. Routes match method and URL exactly; anything else is a 404.
+- The words text area stays in the browser: never sent, never saved, not cleared by a shake.
+- server.js reads public/ once at startup and asserts that every file there has a known content type. So edits to public/ need a restart, and a stray file there (.DS_Store, say) stops the server from starting.
+- Not carried over from quals.py: LP.log's Begin/End lines, which went with LongPolling.php.
+- No qual drives a browser, so nothing automated covers public/client.js or the text area's privacy. Both were checked once, on 2026-12-06, by a throwaway script driving two headless Chrome profiles over the DevTools protocol.
+- The quals were not seen red before the code existed (the agent could not run commands for a stretch). Instead, ten deliberate breaks to the code were each confirmed to turn a qual red.
+- Microcopy awaiting the humans: the text area's label is Latin ("Verba tua"), with a TODO above it in public/index.html. "Shake Board" and the title "Boggle" are carried over from index.php.
