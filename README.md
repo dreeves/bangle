@@ -2,17 +2,27 @@ Danny and Bee's Boggle game, resurrected from 2009-2010
 
 Virtually Non-virtual Boggle
 
-## To start the dev server
+Amazingly, the original still works at http://yootl.es/boggle
+
+## Possible Next Tasks
+
+(see gissues)
+
+
+## Dev server
 
 1. `cd /path/to/bangle` 
-2. `PORT=8000 npm start` (any free port works).
-2. Open http://localhost:8000/ in two browser windows.
-3. Click "Shake Board" in one window; both boards change.
+2. `PORT=8000 npm start` (any free port works)
+3. Open http://localhost:8000/ in multiple browser windows
+4. Click "Shake Board" and every connected browser sees exactly the same thing
+5. Run quals with `npm run quals`
 
-- Restarts: after editing anything, including files in public/, stop the server with Ctrl-C and start it again. Each restart deals a new board.
-- Node version: the command must run inside the repo directory, where .tool-versions selects Node 24; elsewhere node is version 14 and fails.
-- Quals: npm run quals.
+Note the server doesn't currently restart itself. Do Ctrl-C and restart it after
+any changes.
+
+Node version: Run `npm start` inside the repo directory where .tool-versions 
+selects Node 24.
 
 ## Changelog
 
-2026-12-07: ported from php to node. all the basic functionality from the original implemented. old code moved to tmp
+2026-12-07: Ported from PHP to Node. All the basic functionality from the original implemented. Old code moved to tmp.

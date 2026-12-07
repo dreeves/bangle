@@ -1,18 +1,19 @@
-// The rules of the game, with no I/O: what the cubes are and what a shake does.
+// The definition of the little cubes with letters on them and how shaking them
+// yields an NxN board of tiles, all oriented randomly.
 //
 // Vocabulary:
-//   cube   one of the 16 six-sided letter dice, written as its six faces.
-//   tile   what a cube shows on the board: the `letter` on its upward face and
-//          its `turns`, the number of clockwise quarter turns (0 to 3) that
-//          letter is rotated from upright.
-//   board  4 rows of 4 tiles.
-//   shake  to make a new board by rolling all the cubes.
+//   cube   One of the 16 six-sided letter dice, defined by its six faces.
+//   tile   The `letter` on the topmost face of a cube along with its `turns`
+//          which specifies which of the four possible orientations (quarter 
+//          turns) the tile can be rotated to (0-3 for 0, 90, 180, 270 degrees).
+//   board  The square grid of tiles.
+//   shake  To generate a new board by rolling all the cubes.
 
 import assert from "node:assert/strict";
 
-// These are the cubes the PHP version's genbog.py had, which came from the
-// Boggle section of AIMA Python's search.py. The Q stands for "Qu", which is
-// what its tile reads as on the page.
+// Via ancient lore, presumably these are the cubes in original Boggle. We think
+// these came from Boggle section of AIMA Python's search.py. Note the "Q" is
+// really "Qu".
 export const CUBES = [
   "FORIXB", "MOQABJ", "GURILW", "SETUPL",
   "CMPDAE", "ACITAO", "SLCRAE", "ROMASH",
@@ -23,10 +24,9 @@ export const CUBES = [
 const SIDE = 4;  // a board is SIDE rows of SIDE tiles
 assert.equal(CUBES.length, SIDE * SIDE);
 
-// A new board: each cell gets a cube drawn at random from those not yet
-// placed, showing a random face at a random quarter turn. `random` is the
-// source of randomness: a function that, like Math.random, returns a number
-// in [0, 1).
+// Generate a new board by shaking the cubes. Pass in a `random` function 
+// (probably Math.random) that returns a number in [0, 1).
+// (Any reason not to just always use Math.random?)
 export function shake(random) {
   // A whole number from 0 up to but not including n, each equally likely.
   const pick = (n) => {
@@ -39,5 +39,6 @@ export function shake(random) {
     const [cube] = bag.splice(pick(bag.length), 1);
     return { letter: cube[pick(cube.length)], turns: pick(4) };
   });
-  return Array.from({ length: SIDE }, (_, row) => tiles.slice(row * SIDE, (row + 1) * SIDE));
+  return Array.from({length: SIDE}, (_, row) => 
+    tiles.slice(row*SIDE, (row+1)*SIDE));
 }

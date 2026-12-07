@@ -7,11 +7,13 @@
 import { assert } from "./assert.js";
 import { boardHtml } from "./board.js";
 
+const $ = (id) => document.getElementById(id); // old jQuery-inspired convention
+
 new EventSource("events").onmessage = (event) => {
-  document.getElementById("board").innerHTML = boardHtml(JSON.parse(event.data).board);
+  $("board").innerHTML = boardHtml(JSON.parse(event.data).board);
 };
 
-document.getElementById("shake").onclick = async () => {
+$("shake").onclick = async () => {
   const response = await fetch("shake", { method: "POST" });
   assert(response.ok, `POST shake: ${response.status}`);
 };
