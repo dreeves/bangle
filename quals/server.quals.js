@@ -75,6 +75,40 @@ function status(base, method, path) {
   });
 }
 
+// For each kind of file a page loads: its content type, and how it names what
+// it loads.
+const KINDS = {
+  html: { type: "text/html", names: /\b(?:href|src)="([^"]+)"/g },
+  css: { type: "text/css", names: /\burl\(([^)]+)\)/g },
+  js: { type: "text/javascript", names: /\bfrom\s+"([^"]+)"/g },
+  png: { type: "image/png", names: /(?!)/g },  // an image names nothing
+  svg: { type: "image/svg+xml", names: /(?!)/g },
+  woff2: { type: "font/woff2", names: /(?!)/g },  // nor does a font
+};
+
+// Loads the page, then every stylesheet, script, image, and font that it, its
+// scripts, and its stylesheets name. Fails unless each one comes from the
+// server at `base` with the content type of its kind. Returns the page's text
+// and the URLs of everything loaded.
+async function loadPage(base) {
+  const loaded = new Set();
+  // Loads url and everything it names, and returns its text.
+  const load = async (url) => {
+    loaded.add(url);
+    assert.equal(new URL(url).origin, base, `${url}: the page loads something from another site`);
+    const kind = KINDS[new URL(url).pathname.replace(/^\/$/, "/.html").split(".").at(-1)];
+    assert.ok(kind, `${url}: not a kind of file the page should load`);
+    const response = await fetch(url);
+    assert.equal(response.status, 200, url);
+    assert.ok(response.headers.get("content-type").startsWith(kind.type), `${url}: ${response.headers.get("content-type")}`);
+    const text = await response.text();
+    const named = [...text.matchAll(kind.names)].map(([, name]) => new URL(name, url).href);
+    for (const next of named.filter((next) => !loaded.has(next))) await load(next);
+    return text;
+  };
+  return { page: await load(`${base}/`), loaded: [...loaded] };
+}
+
 test("a page that connects is sent the board, and two pages are sent the same one", TIMEOUT, async (t) => {
   // Replicata: start the server and connect two pages.
   // Expectata: each is sent a game right away, and it is the same game.
@@ -132,40 +166,59 @@ test("no shake is missed, however fast they come", TIMEOUT, async (t) => {
 });
 
 test("the page has a shake button and a text area, and everything it loads is served", TIMEOUT, async (t) => {
-  // Replicata: load the page, then every stylesheet, script, and image that
-  // it, its scripts, and its stylesheets name.
+  // Replicata: load the page, then every stylesheet, script, image, and font
+  // that it, its scripts, and its stylesheets name.
   // Expectata: the page is HTML with one button and one text area, and each
-  // thing it loads is served with the content type of its kind.
-  const base = await serve(t);
-  // For each kind of file: its content type, and how it names what it loads.
-  const kinds = {
-    html: { type: "text/html", names: /\b(?:href|src)="([^"]+)"/g },
-    css: { type: "text/css", names: /\burl\(([^)]+)\)/g },
-    js: { type: "text/javascript", names: /\bfrom\s+"([^"]+)"/g },
-    png: { type: "image/png", names: /(?!)/g },  // an image names nothing
-    svg: { type: "image/svg+xml", names: /(?!)/g },
-  };
-  const loaded = new Set();
-  // Loads url and everything it names, and returns its text.
-  const load = async (url) => {
-    loaded.add(url);
-    const kind = kinds[new URL(url).pathname.replace(/^\/$/, "/.html").split(".").at(-1)];
-    assert.ok(kind, `${url}: not a kind of file the page should load`);
-    const response = await fetch(url);
-    assert.equal(response.status, 200, url);
-    assert.ok(response.headers.get("content-type").startsWith(kind.type), `${url}: ${response.headers.get("content-type")}`);
-    const text = await response.text();
-    const named = [...text.matchAll(kind.names)].map(([, name]) => new URL(name, url).href);
-    for (const next of named.filter((next) => !loaded.has(next))) await load(next);
-    return text;
-  };
-  const page = await load(`${base}/`);
+  // thing it loads is served by this server, never by another site, with the
+  // content type of its kind.
+  const { page, loaded } = await loadPage(await serve(t));
   assert.equal(page.match(/<textarea\b/g)?.length, 1);
   assert.equal(page.match(/<(button\b|input\s[^>]*type="button")/g)?.length, 1);
-  const extensions = [...loaded].map((url) => url.split(".").at(-1));
-  for (const extension of ["css", "js", "svg"]) {
+  const extensions = loaded.map((url) => url.split(".").at(-1));
+  for (const extension of ["css", "js", "svg", "woff2"]) {
     assert.ok(extensions.includes(extension), `the page loads no .${extension}`);
   }
+});
+
+test("each font the page loads is served with its license beside it", TIMEOUT, async (t) => {
+  // Replicata: load the page and everything it names; then, for each font
+  // among them, ask for the text file of the same name ending -OFL.txt.
+  // Expectata: each is served as plain text and is the font's copyright
+  // notice followed by the SIL Open Font License, which lets the fonts be
+  // passed on only with that notice and license.
+  const { loaded } = await loadPage(await serve(t));
+  const fonts = loaded.filter((url) => url.endsWith(".woff2"));
+  assert.ok(fonts.length > 0, "the page loads no fonts");
+  for (const font of fonts) {
+    const license = font.replace(/\.woff2$/, "-OFL.txt");
+    const response = await fetch(license);
+    assert.equal(response.status, 200, license);
+    assert.match(response.headers.get("content-type"), /^text\/plain\b/, license);
+    assert.match(await response.text(), /^Copyright\b.*\bSIL OPEN FONT LICENSE Version 1\.1\b/s, license);
+  }
+});
+
+test("the page is dark, whatever the device is set to", TIMEOUT, async (t) => {
+  // Replicata: load the page.
+  // Expectata: it tells the browser that dark is its one color scheme, so
+  // that the parts of the page the browser draws itself (scroll bars, say)
+  // are dark too, on a device set to light as on one set to dark.
+  const page = await (await fetch(`${await serve(t)}/`)).text();
+  const schemes = page.match(/<meta\s[^>]*\bname="color-scheme"[^>]*>/g) ?? [];
+  assert.equal(schemes.length, 1, `color-scheme tags: ${schemes}`);
+  assert.match(schemes[0], /\bcontent="dark"/);
+});
+
+test("the page has one heading, and it reads as the page's title does", TIMEOUT, async (t) => {
+  // Replicata: load the page.
+  // Expectata: one <h1>, with the same text as the <title>: the game's name,
+  // written out once for the browser's tab and once for the page.
+  const page = await (await fetch(`${await serve(t)}/`)).text();
+  const title = page.match(/<title>([^<]+)<\/title>/);
+  assert.ok(title, "the page has no title");
+  const headings = [...page.matchAll(/<h1\b[^>]*>([^<]*)<\/h1>/g)];
+  assert.equal(headings.length, 1, `headings: ${headings.map(([heading]) => heading)}`);
+  assert.equal(headings[0][1], title[1]);
 });
 
 test("the page's icons are a self-contained SVG and a PNG for browsers that want one", TIMEOUT, async (t) => {
@@ -206,6 +259,25 @@ test("the page's icons are a self-contained SVG and a PNG for browsers that want
   const [width, height] = [png.bytes.readUInt32BE(16), png.bytes.readUInt32BE(20)];  // from the PNG's header
   assert.equal(width, height);
   assert.match(png.link, new RegExp(`\\bsizes="${width}x${height}"`));
+});
+
+test("the SVG icon is drawn in the page's colors", TIMEOUT, async (t) => {
+  // Replicata: load the page, its stylesheet, and its SVG icon.
+  // Expectata: every fill and stroke in the icon is one of the colors the
+  // stylesheet names (its custom properties), written the same way.
+  // Resultata (the Art Deco theme, 2026-12-07): the page went gold on near
+  // black while the icon kept the cream, brown, and orange of the old tiles.
+  const base = await serve(t);
+  const page = await (await fetch(`${base}/`)).text();
+  const href = (link) => new URL(page.match(link)[1], `${base}/`);
+  const sheet = await (await fetch(href(/<link\s[^>]*\brel="stylesheet"[^>]*\bhref="([^"]+)"/))).text();
+  const icon = await (await fetch(href(/<link\s[^>]*\brel="icon"[^>]*\bhref="([^"]+\.svg)"/))).text();
+  const named = [...sheet.matchAll(/--[\w-]+:\s*(#[0-9A-Fa-f]{6})\s*;/g)].map(([, color]) => color);
+  const drawn = [...icon.matchAll(/\b(?:fill|stroke)="([^"]+)"/g)].map(([, paint]) => paint).filter((paint) => paint !== "none");
+  assert.ok(drawn.length > 0, "the icon has no fills or strokes");
+  for (const color of drawn) {
+    assert.ok(named.includes(color), `${color} is not one of the stylesheet's colors: ${named}`);
+  }
 });
 
 test("only the page's own requests are answered, and nothing else shakes the board", TIMEOUT, async (t) => {

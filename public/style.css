@@ -1,48 +1,284 @@
-div#box {
-  margin:0 auto;
-  background:#f5f5dc;
-  width:95%;
-  min-width:640px;
-  text-align:center;
-  font-family:Verdana,Arial,sans-serif;
-  border:1px solid black;
+/* The look is the dark theme of the "Bangle Art Deco" design. Its fonts are
+   in fonts/, each with its license beside it. */
+
+@font-face {
+  font-family:"Josefin Sans";
+  font-weight:400 600;
+  font-display:swap;
+  src:url(fonts/josefin-sans.woff2) format("woff2");
 }
+@font-face {
+  font-family:"Jost";
+  font-weight:700;
+  font-display:swap;
+  src:url(fonts/jost.woff2) format("woff2");
+}
+@font-face {
+  font-family:"Limelight";
+  font-weight:400;
+  font-display:swap;
+  src:url(fonts/limelight.woff2) format("woff2");
+}
+
+:root {
+  --night:#0D0F14;
+  --cream:#F1E6CC;
+  --gold:#D4AF5A;
+  --brass:#A8853A;
+  --teal:#123F3A;
+  --stone:#8E8572;
+}
+
+/* The page: faint gold rays fanning down from the middle of its top edge. */
+body {
+  box-sizing:border-box;
+  min-height:100vh;
+  margin:0;
+  padding:56px 24px 72px;
+  background-color:var(--night);
+  background-image:repeating-conic-gradient(from -90deg at 50% 0%, color-mix(in srgb, var(--gold) 7.5%, transparent) 0deg 2deg, transparent 2deg 7deg);
+  color:var(--cream);
+  font-family:"Josefin Sans", "Century Gothic", sans-serif;
+}
+div#box {
+  display:flex;
+  flex-direction:column;
+  gap:48px;
+  max-width:1160px;
+  margin:0 auto;
+}
+
+header {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:8px;
+}
+#sun {
+  fill:none;
+}
+#sun .arc {
+  stroke:var(--brass);
+  stroke-width:1.5;
+}
+#sun .rays {
+  stroke:var(--gold);
+  stroke-linecap:round;
+}
+#sun .disc {
+  fill:var(--gold);
+}
+#masthead {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:28px;
+  width:100%;
+}
+/* A pair of hairlines, one above the other. */
+.rules {
+  flex:0 1 220px;
+  height:4px;
+  border-top:1px solid var(--gold);
+  border-bottom:1px solid var(--brass);
+}
+h1 {
+  margin:0;
+  padding-left:0.22em;
+  font-family:Limelight, Georgia, serif;
+  font-weight:400;
+  font-size:clamp(48px, 6.25vw, 80px);
+  line-height:1;
+  letter-spacing:0.22em;
+  text-transform:uppercase;
+  color:var(--gold);
+}
+
+main {
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  align-items:center;
+  gap:48px;
+}
+#play {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:36px;
+  flex:0 1 460px;
+  min-width:0;
+}
+
+/* The board's frames. A stepped one has corners cut in two steps; a chamfered
+   one has corners cut at a slant. */
+.stepped {
+  align-self:stretch;
+  padding:2px;
+  background:var(--gold);
+  clip-path:polygon(20px 0,calc(100% - 20px) 0,calc(100% - 20px) 10px,calc(100% - 10px) 10px,calc(100% - 10px) 20px,100% 20px,100% calc(100% - 20px),calc(100% - 10px) calc(100% - 20px),calc(100% - 10px) calc(100% - 10px),calc(100% - 20px) calc(100% - 10px),calc(100% - 20px) 100%,20px 100%,20px calc(100% - 10px),10px calc(100% - 10px),10px calc(100% - 20px),0 calc(100% - 20px),0 20px,10px 20px,10px 10px,20px 10px);
+}
+.stepped .stepped {
+  padding:8px;
+  background:var(--night);
+}
+.chamfered {
+  padding:1px;
+  background:var(--brass);
+  clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 14px,100% calc(100% - 14px),calc(100% - 14px) 100%,14px 100%,0 calc(100% - 14px),0 14px);
+}
+/* The table's spacing puts 10px between tiles and 10px more around them all,
+   which with this padding makes 20px from the frame to the tiles. The board
+   is a container so that its tiles can size their letters by its width. */
 #board {
-  background:#f5f5dc;
   padding:10px;
+  background:var(--teal);
+  container-type:inline-size;
 }
 #board table {
-  margin:0 auto;
+  width:100%;
+  table-layout:fixed;
+  border-spacing:10px;
+}
+/* How far a tile is from the board's middle, in tiles, down and across. */
+#board tr {
+  --down:0.5;
+}
+#board tr:is(:first-child, :last-child) {
+  --down:1.5;
 }
 td {
-  padding:2px;
-  background:#fbb03b;
+  --across:0.5;
+  padding:0;
 }
+td:is(:first-child, :last-child) {
+  --across:1.5;
+}
+/* A tile's letter is 50px tall when the board is at its widest, 418px inside
+   its padding, and shrinks with the board. A tile glints as it is drawn, the
+   middle of the board first. */
 .tile {
   box-sizing:border-box;
-  width:38px;
-  height:38px;
-  border:2px solid #754c24;
-  border-radius:3px;
-  background:#fffde8;
-  font-size:30px;
-  line-height:34px;
+  aspect-ratio:1;
+  align-content:center;
+  border:1px solid var(--brass);
+  background:var(--night);
+  box-shadow:inset 0 0 0 4px var(--night), inset 0 0 0 5px color-mix(in srgb, var(--gold) 40%, transparent);
+  font-family:Jost, Futura, "Century Gothic", sans-serif;
+  font-size:calc(100cqw * 50 / 418);
+  font-weight:700;
+  line-height:1;
+  letter-spacing:0.02em;
+  text-align:center;
+  color:var(--gold);
   transform:rotate(calc(var(--turns) * 0.25turn));
+  animation:glint 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) calc((var(--down) + var(--across)) * 70ms) both;
+}
+@keyframes glint {
+  from {
+    opacity:0;
+    scale:0.82;
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  .tile {
+    animation:none;
+  }
 }
 .tile small {
   font-size:60%;
 }
+
 #shake {
-  padding:0px;
+  width:280px;
+  max-width:100%;
+  height:60px;
+  border:0;
+  padding:4px 0 0 0.42em;
+  background:var(--gold);
+  clip-path:polygon(16px 0,calc(100% - 16px) 0,100% 50%,calc(100% - 16px) 100%,16px 100%,0 50%);
+  font-family:inherit;
+  font-size:18px;
+  font-weight:600;
+  letter-spacing:0.42em;
+  text-transform:uppercase;
+  color:var(--night);
+  cursor:pointer;
+  transition:filter 0.15s ease;
 }
+#shake:hover {
+  filter:brightness(1.1);
+}
+#shake:active {
+  filter:brightness(0.9);
+}
+#shake:focus-visible {
+  outline:2px solid var(--night);
+  outline-offset:-7px;
+}
+
+/* The words panel: a border with a fainter ring inside it, which brightens
+   while the text area has the focus. */
+#panel {
+  --ring:color-mix(in srgb, var(--gold) 45%, transparent);
+  display:flex;
+  flex-direction:column;
+  gap:16px;
+  flex:0 1 280px;
+  box-sizing:border-box;
+  min-width:0;
+  border:1px solid var(--brass);
+  padding:26px 24px 24px;
+  box-shadow:inset 0 0 0 6px var(--night), inset 0 0 0 7px var(--ring);
+}
+#panel:focus-within {
+  --ring:var(--gold);
+}
+/* The label, between two diamonds, over a hairline. */
 label {
-  display:block;
-  margin-top:10px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:14px;
+  border-bottom:1px solid var(--brass);
+  padding-bottom:16px;
+  font-size:15px;
+  font-weight:600;
+  line-height:1;
+  letter-spacing:0.4em;
+  text-transform:uppercase;
+  color:var(--gold);
+}
+label::before, label::after {
+  content:"";
+  width:7px;
+  height:7px;
+  background:var(--gold);
+  transform:rotate(45deg);
+}
+/* The spacing after the label's last letter, matched before its first. */
+label::before {
+  margin-right:0.4em;
 }
 textarea {
   display:block;
-  margin:0 auto 10px;
-  width:49%;
-  height:500px;
-  font:inherit;
+  box-sizing:border-box;
+  width:100%;
+  height:320px;
+  margin:0;
+  border:0;
+  padding:0;
+  background:transparent;
+  font-family:inherit;
+  font-size:20px;
+  line-height:1.75;
+  text-align:center;
+  color:var(--cream);
+  resize:none;
+}
+textarea:focus {
+  outline:none;
+}
+textarea::placeholder {
+  color:var(--stone);
 }
