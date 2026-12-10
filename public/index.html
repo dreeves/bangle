@@ -47,8 +47,11 @@
   <main>
     <section id="play">
       <!-- Four frames, one inside the next; the innermost holds the board. -->
-      <div class="stepped"><div class="stepped"><div class="chamfered"><div class="chamfered" id="board"></div></div></div></div>
-      <input type="button" id="shake" value="Shake Board">
+      <div class="stepped"><div class="stepped"><div class="chamfered"><div class="chamfered" id="board">
+        <div id="status" role="status" lang="la">Loading...</div>
+        <div id="tiles"></div>
+      </div></div></div></div>
+      <input type="button" id="shake" value="Shake Board" disabled>
     </section>
     <section id="panel">
       <!-- label for the box where a player types the words they find on the board; nobody else sees what is typed there -->

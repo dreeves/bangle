@@ -9,11 +9,33 @@ import { boardHtml } from "./board.js";
 
 const $ = (id) => document.getElementById(id); // old jQuery-inspired convention
 
-new EventSource("events").onmessage = (event) => {
-  $("board").innerHTML = boardHtml(JSON.parse(event.data).board);
+const status = $("status");
+const shake = $("shake");
+const events = new EventSource("events");
+
+events.onmessage = (event) => {
+  $("tiles").innerHTML = boardHtml(JSON.parse(event.data).board);
+  status.textContent = "";
+  shake.disabled = false;
 };
 
-$("shake").onclick = async () => {
-  const response = await fetch("shake", { method: "POST" });
-  assert(response.ok, `POST shake: ${response.status}`);
+events.onerror = () => {
+  shake.disabled = true;
+  status.textContent = events.readyState === EventSource.CLOSED
+    ? "Womp womp, the server died. Copy your words and try reloading."
+    : "Connection lost. Retrying...";
+};
+
+shake.onclick = async () => {
+  status.textContent = "";
+  try {
+    const response = await fetch("shake", { method: "POST" });
+    assert(response.ok, `POST shake: ${response.status}`);
+  } catch (error) {
+    console.error(error);
+    if (!shake.disabled) {
+      // The server did not confirm the shake.
+      status.textContent = "Trying to shake but the board's not budging";
+    }
+  }
 };

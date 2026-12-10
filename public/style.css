@@ -135,6 +135,15 @@ main {
   background:var(--teal);
   container-type:inline-size;
 }
+#board:has(#tiles:empty) {
+  aspect-ratio:1;
+  align-content:center;
+}
+#status:not(:empty) {
+  padding:12px;
+  text-align:center;
+  line-height:1.4;
+}
 #board table {
   width:100%;
   table-layout:fixed;
@@ -206,10 +215,14 @@ td:is(:first-child, :last-child) {
   cursor:pointer;
   transition:filter 0.15s ease;
 }
-#shake:hover {
+#shake:disabled {
+  background:var(--stone);
+  cursor:default;
+}
+#shake:enabled:hover {
   filter:brightness(1.1);
 }
-#shake:active {
+#shake:enabled:active {
   filter:brightness(0.9);
 }
 #shake:focus-visible {
